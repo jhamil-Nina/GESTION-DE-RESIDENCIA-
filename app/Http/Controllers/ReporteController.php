@@ -7,10 +7,12 @@ use App\Models\Observacion;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
 
 class ReporteController extends Controller
 {
-    public function __invoke(Request $request, string $tipo = 'danos')
+    public function __invoke(Request $request, string $tipo = 'danos'): View|Response
     {
         abort_unless($request->user()->rol === 'admin', 403);
 
@@ -31,7 +33,7 @@ class ReporteController extends Controller
                 ->join('residencias', 'residencias.id', '=', 'habitacions.residencia_id')
                 ->select('residencias.nombre as residencia', 'habitacions.numero', 'observacions.fecha', 'observacions.estado', 'observacions.descripcion')
                 ->when($estado === 'abiertas', fn ($query) => $query->whereIn('observacions.estado', ['Pendiente', 'En reparación']))
-                ->when(!in_array($estado, ['abiertas', 'todas'], true), fn ($query) => $query->where('observacions.estado', $estado))
+                ->when(! in_array($estado, ['abiertas', 'todas'], true), fn ($query) => $query->where('observacions.estado', $estado))
                 ->orderByDesc('observacions.fecha')->orderByDesc('observacions.id');
             $fila = fn ($dato) => [$dato->residencia, $dato->numero, $dato->fecha, $dato->estado, $dato->descripcion];
         } else {
@@ -51,32 +53,39 @@ class ReporteController extends Controller
 
         $datos = compact('tipo', 'titulo', 'columnas', 'fila', 'estado', 'fechaCorte');
 
-        if ($formato === 'pdf') {
-            $vista = view('reportes.imprimir', [...$datos, 'descargaPdf' => true, 'registros' => $consultar->cursor()]);
-            $pdf = new Dompdf(new Options([
-                'defaultMediaType' => 'print',
-                'defaultFont' => 'DejaVu Sans',
-                'isRemoteEnabled' => false,
-                'isPhpEnabled' => false,
-                'isJavascriptEnabled' => false,
-            ]));
-            $pdf->setPaper('A4', 'portrait');
-            $pdf->loadHtml($vista->render(), 'UTF-8');
-            $pdf->render();
-
-            $nombre = "reporte-{$tipo}-{$fechaCorte->toDateString()}.pdf";
-
-            return response($pdf->output(), 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="' . $nombre . '"',
-                'Cache-Control' => 'private, no-store',
-            ]);
+        if ($formato === null) {
+            return view('reportes.index', [...$datos, 'registros' => $consultar->paginate(20)->withQueryString()]);
         }
 
-        if ($formato === 'imprimir') {
-            return view('reportes.imprimir', [...$datos, 'registros' => $consultar->cursor()]);
-        }
+        // La impresión y el PDF usan la consulta completa y el mismo membrete.
+        $vista = view('reportes.imprimir', [
+            ...$datos,
+            'registros' => $consultar->cursor(),
+            'descargaPdf' => $formato === 'pdf',
+        ]);
 
-        return view('reportes.index', [...$datos, 'registros' => $consultar->paginate(20)->withQueryString()]);
+        return $formato === 'pdf'
+            ? $this->descargarPdf($vista, "reporte-{$tipo}-{$fechaCorte->toDateString()}.pdf")
+            : $vista;
+    }
+
+    private function descargarPdf(View $vista, string $nombre): Response
+    {
+        $pdf = new Dompdf(new Options([
+            'defaultMediaType' => 'print',
+            'defaultFont' => 'DejaVu Sans',
+            'isRemoteEnabled' => false,
+            'isPhpEnabled' => false,
+            'isJavascriptEnabled' => false,
+        ]));
+        $pdf->setPaper('A4', 'portrait');
+        $pdf->loadHtml($vista->render(), 'UTF-8');
+        $pdf->render();
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$nombre.'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 }

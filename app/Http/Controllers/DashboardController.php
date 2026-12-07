@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\Habitacion;
-use App\Models\RegistroResidencia;
-use App\Models\Pago;
 use App\Models\Mensualidad;
 use App\Models\Observacion;
-use App\Models\Antecedente;
+use App\Models\Pago;
+use App\Models\RegistroResidencia;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
@@ -17,50 +17,28 @@ class DashboardController extends Controller
     {
         $hoy = today()->toDateString();
 
-        // TARJETAS GENERALES
         $usuarios = User::count();
         $habitaciones = Habitacion::count();
-        $registros = RegistroResidencia::count();
 
-        // CONTRATOS VIGENTES
-        $contratosActivos = RegistroResidencia::whereDate(
-            'fecha_ingreso', '<=', $hoy
-        )
-            ->where(function ($query) use ($hoy) {
-                $query->whereNull('fecha_salida')
-                    ->orWhereDate('fecha_salida', '>', $hoy);
-            });
-
-        $residentesActivos = (clone $contratosActivos)
-            ->distinct()
-            ->count('user_id');
-
-        // HABITACIONES OCUPADAS ACTUALMENTE
-        $habitacionesOcupadas = (clone $contratosActivos)
-            ->distinct()
-            ->count('habitacion_id');
-
-        // HABITACIONES LIBRES
-        $habitacionesDisponibles = Habitacion::whereDoesntHave('registrosResidencia', function ($query) use ($hoy) {
-            $query->whereDate('fecha_ingreso', '<=', $hoy)
-                ->where(function ($q) use ($hoy) {
-                    $q->whereNull('fecha_salida')
-                        ->orWhereDate('fecha_salida', '>', $hoy);
-                });
-        })->count();
+        // Cuenta cada habitación y cada residente una sola vez, aunque existan varios contratos.
+        $ocupacion = RegistroResidencia::vigenteEn($hoy)
+            ->selectRaw('COUNT(DISTINCT user_id) AS residentes, COUNT(DISTINCT habitacion_id) AS habitaciones')
+            ->first();
+        $residentesActivos = (int) $ocupacion->residentes;
+        $habitacionesOcupadas = (int) $ocupacion->habitaciones;
+        $habitacionesDisponibles = max(0, $habitaciones - $habitacionesOcupadas);
 
         $porcentajeOcupacion = $habitaciones > 0
             ? round(($habitacionesOcupadas / $habitaciones) * 100)
             : 0;
 
-        // FINANZAS
         $periodos = [
             'mes' => 'Último mes',
             'semestre' => 'Últimos 6 meses',
             'anio' => 'Últimos 12 meses',
             'historial' => 'Todo el historial',
         ];
-        $periodo = $request->validate(['periodo' => 'sometimes|in:mes,semestre,anio,historial'])['periodo'] ?? 'mes';
+        $periodo = $request->validate(['periodo' => ['sometimes', Rule::in(array_keys($periodos))]])['periodo'] ?? 'mes';
         $desde = match ($periodo) {
             'mes' => today()->subMonthNoOverflow(),
             'semestre' => today()->subMonthsNoOverflow(6),
@@ -69,45 +47,32 @@ class DashboardController extends Controller
         };
         $cobros = Pago::where('estado', 'Pagado')
             ->when($desde, fn ($query) => $query->whereBetween('fecha_pago', [$desde->toDateString(), $hoy]));
-        $totalRecaudado = (clone $cobros)->sum('monto');
-        $pagos = (clone $cobros)->count();
+        $recaudacion = (clone $cobros)->selectRaw('COUNT(*) AS pagos, COALESCE(SUM(monto), 0) AS total')->first();
+        $totalRecaudado = $recaudacion->total;
+        $pagos = $recaudacion->pagos;
 
-        $deudaPendiente = Mensualidad::where(
-            'estado', 'Pendiente'
-        )->sum('monto');
+        // El filtro por fecha de pago no cambia el saldo de las mensualidades pendientes.
+        $pendientes = Mensualidad::where('estado', 'Pendiente')
+            ->selectRaw('COUNT(*) AS cuotas, COALESCE(SUM(monto), 0) AS total')->first();
+        $deudaPendiente = $pendientes->total;
+        $cuotasPendientes = $pendientes->cuotas;
 
-        $cuotasPendientes = Mensualidad::where(
-            'estado', 'Pendiente'
-        )->count();
+        $observaciones = Observacion::query()->selectRaw('estado, COUNT(*) AS total')
+            ->groupBy('estado')->pluck('total', 'estado');
+        $observacionesPendientes = $observaciones->get('Pendiente', 0);
+        $observacionesReparacion = $observaciones->get('En reparación', 0);
+        $observacionesSolucionadas = $observaciones->get('Solucionado', 0);
 
-        // OBSERVACIONES
-        $observacionesPendientes = Observacion::where(
-            'estado', 'Pendiente'
-        )->count();
-
-        $observacionesReparacion = Observacion::where(
-            'estado', 'En reparación'
-        )->count();
-
-        $observacionesSolucionadas = Observacion::where(
-            'estado', 'Solucionado'
-        )->count();
-
-        // ANTECEDENTES
-        $totalAntecedentes = Antecedente::count();
-
-        // ÚLTIMOS INGRESOS
         $ultimosIngresos = RegistroResidencia::with([
             'user',
-            'habitacion'
+            'habitacion',
         ])
             ->orderByDesc('fecha_ingreso')
             ->take(5)
             ->get();
 
-        // ÚLTIMOS PAGOS
         $ultimosPagos = $cobros->with([
-            'registroResidencia.user'
+            'registroResidencia.user',
         ])
             ->orderByDesc('fecha_pago')
             ->orderByDesc('id')
@@ -117,7 +82,6 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'usuarios',
             'habitaciones',
-            'registros',
             'pagos',
             'periodos',
             'periodo',
@@ -133,7 +97,6 @@ class DashboardController extends Controller
             'observacionesPendientes',
             'observacionesReparacion',
             'observacionesSolucionadas',
-            'totalAntecedentes',
             'ultimosIngresos',
             'ultimosPagos'
         ));

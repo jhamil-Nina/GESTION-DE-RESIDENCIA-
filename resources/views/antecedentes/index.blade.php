@@ -2,13 +2,21 @@
 
 @section('content')
 
+@if($errors->any())
+    <div role="alert" class="mb-4 rounded-lg bg-red-100 p-4 text-red-800">{{ $errors->first() }}</div>
+@endif
+@if(session('error'))
+    <div role="alert" class="mb-4 rounded-lg bg-red-100 p-4 text-red-800">{{ session('error') }}</div>
+@endif
+
+
 <div class="max-w-7xl mx-auto">
 
     {{-- HEADER --}}
     <div class="module-heading p-6 rounded-t-xl ">
 
         <h2 class="text-2xl font-bold flex items-center gap-2">
-            📜 Lista de Antecedentes
+            📜 Antecedentes
         </h2>
 
         <p class="text-sm opacity-90">

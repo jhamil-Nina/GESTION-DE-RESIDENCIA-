@@ -48,6 +48,10 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if ($user->registrosResidencia()->exists() || $user->antecedentes()->exists()) {
+            return back()->withErrors(['password' => 'Su cuenta tiene historial. Solicite su desactivación al administrador.'], 'userDeletion');
+        }
+
         Auth::logout();
 
         $user->delete();

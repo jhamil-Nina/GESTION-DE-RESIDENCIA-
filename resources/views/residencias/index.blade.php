@@ -3,6 +3,9 @@
 @extends('layouts.app')
 
 @section('content')
+@if($errors->any())
+<div class="p-4 bg-red-100 text-red-800">{{ $errors->first() }}</div>
+@endif
 
 <div class="max-w-7xl mx-auto">
 
@@ -144,23 +147,7 @@
                             </a>
 
                             <!-- ELIMINAR -->
-                            <form
-                                action="{{ route('residencias.destroy', $residencia->id) }}"
-                                method="POST">
-
-                                @csrf
-                                @method('DELETE')
-
-                                <button
-                                    type="submit"
-                                    onclick="return confirm('¿Seguro que deseas eliminar esta residencia?')"
-                                    class="w-24 module-danger py-2 rounded-lg shadow">
-
-                                    Eliminar
-
-                                </button>
-
-                            </form>
+                            @include('components.estado-registro', ['registro' => $residencia, 'modulo' => 'residencias'])
 
                         </div>
 

@@ -87,6 +87,21 @@
 
         </div>
 
+        @if($ocupantes !== null)
+            <section class="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4" aria-labelledby="ocupantes">
+                <h3 id="ocupantes" class="font-semibold">Residentes actuales</h3>
+                @if($ocupantes->isNotEmpty())
+                    <ul class="mt-2 list-disc space-y-1 pl-5">
+                        @foreach($ocupantes as $nombre)
+                            <li>{{ $nombre }}</li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mt-2 text-sm text-gray-600">No hay residentes con contrato vigente en esta habitación.</p>
+                @endif
+            </section>
+        @endif
+
         <!-- BOTON -->
         <div class="mt-6">
 

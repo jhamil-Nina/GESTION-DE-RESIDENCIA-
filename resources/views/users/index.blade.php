@@ -2,6 +2,10 @@
 
 @section('content')
 
+@if($errors->any())
+<div class="p-4 bg-red-100 text-red-800">{{ $errors->first() }}</div>
+@endif
+
 <div class="max-w-7xl mx-auto">
 
     <!-- HEADER -->
@@ -119,23 +123,8 @@
                                 Editar
                             </a>
 
-                            <form
-                                action="{{ route('users.destroy', $user->id) }}"
-                                method="POST">
 
-                                @csrf
-                                @method('DELETE')
-
-                                <button
-                                    type="submit"
-                                    onclick="return confirm('¿Seguro que deseas eliminar este usuario?')"
-                                    class="w-24 module-danger py-2 rounded-lg shadow">
-
-                                    Eliminar
-
-                                </button>
-
-                            </form>
+@include('components.estado-registro', ['registro' => $user, 'modulo' => 'users'])
 
                         </div>
 
@@ -169,5 +158,5 @@
     </div>
 
 </div>
- 
+
 @endsection

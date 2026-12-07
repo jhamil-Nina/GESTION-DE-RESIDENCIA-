@@ -2,6 +2,14 @@
 
 @section('content')
 
+@if($errors->any())
+    <div role="alert" class="mb-4 rounded-lg bg-red-100 p-4 text-red-800">{{ $errors->first() }}</div>
+@endif
+@if(session('error'))
+    <div role="alert" class="mb-4 rounded-lg bg-red-100 p-4 text-red-800">{{ session('error') }}</div>
+@endif
+
+
 <div class="max-w-6xl mx-auto">
 
     <!-- HEADER -->
@@ -126,21 +134,7 @@
                             </a>
 
                             <!-- ELIMINAR -->
-                            <form
-                                action="{{ route('categoria_ocupacions.destroy',$categoria->id) }}"
-                                method="POST">
-
-                                @csrf
-                                @method('DELETE')
-
-                                <button
-                                    type="submit"
-                                    onclick="return confirm('¿Seguro que deseas eliminar esta categoría?')"
-                                    class="w-24 module-danger py-2 rounded-lg shadow">
-                                    Eliminar
-                                </button>
-
-                            </form>
+                            @include('components.accion-eliminar', ['accion' => route('categoria_ocupacions.destroy', $categoria), 'bloqueo' => ($categoria->users_exists || $categoria->registros_residencia_exists) ? 'No se puede eliminar esta categoría porque tiene usuarios o contratos relacionados.' : ''])
 
                         </div>
 

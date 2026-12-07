@@ -5,44 +5,39 @@ namespace App\Http\Controllers;
 use App\Models\Habitacion;
 use App\Models\Observacion;
 use App\Models\RegistroResidencia;
+use App\Models\Residencia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use App\Models\Residencia;
 
 class ObservacionController extends Controller
 {
-    // LISTAR
     public function index(Request $request)
     {
         $buscar = $request->buscar;
 
-        $observaciones = Observacion::with('habitacion.residencia')
+        $observaciones = Observacion::with('habitacion.residencia')->withExists('registrosResidencia')
             ->when($buscar, function ($query, $buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->where('descripcion', 'like', "%{$buscar}%")
-                      ->orWhereHas('habitacion', function ($h) use ($buscar) {
-                          $h->where('numero', 'like', "%{$buscar}%");
-                      });
+                        ->orWhereHas('habitacion', function ($h) use ($buscar) {
+                            $h->where('numero', 'like', "%{$buscar}%");
+                        });
 
                     if (ctype_digit((string) $buscar)) {
                         $q->orWhere('id', $buscar);
                     }
                 });
             })
-            ->orderByDesc('id')
             ->get();
 
         return view('observacions.index', compact('observaciones', 'buscar'));
     }
 
-    // FORMULARIO CREAR
     public function create()
     {
-        // Obtener las residencias registradas
         $residencias = Residencia::orderBy('nombre')->get();
 
-        // Obtener habitaciones con su residencia
         $habitaciones = Habitacion::with('residencia')
             ->orderBy('numero')
             ->get();
@@ -53,12 +48,11 @@ class ObservacionController extends Controller
         ));
     }
 
-    // GUARDAR
     public function store(Request $request)
     {
         $datos = $request->validate([
             'habitacion_id' => 'required|exists:habitacions,id',
-            'descripcion' => 'required|string'
+            'descripcion' => 'required|string',
         ]);
 
         DB::transaction(function () use ($datos) {
@@ -70,23 +64,15 @@ class ObservacionController extends Controller
                 'descripcion' => $datos['descripcion'],
                 'fecha' => $fecha,
                 'estado' => 'Pendiente',
-                'fecha_solucion' => null
+                'fecha_solucion' => null,
             ]);
 
-            // Buscar ocupantes activos de la habitación
-            $residentes = RegistroResidencia::where(
-                'habitacion_id',
-                $datos['habitacion_id']
-            )
-                ->whereDate('fecha_ingreso', '<=', $fecha)
-                ->where(function ($query) use ($fecha) {
-                    $query->whereNull('fecha_salida')
-                          ->orWhereDate('fecha_salida', '>', $fecha);
-                })
+            // Guarda el vínculo con las estancias vigentes en la fecha de la incidencia.
+            $residentes = RegistroResidencia::vigenteEn($fecha->toDateString())
+                ->where('habitacion_id', $datos['habitacion_id'])
                 ->pluck('id')
-                ->toArray();
+                ->all();
 
-            // Guardar los ocupantes encontrados
             $observacion->registrosResidencia()->attach($residentes);
         });
 
@@ -94,18 +80,16 @@ class ObservacionController extends Controller
             ->with('success', 'Observación registrada correctamente');
     }
 
-    // MOSTRAR
     public function show(int $id)
     {
         $observacion = Observacion::with([
             'habitacion.residencia',
-            'registrosResidencia.user'
+            'registrosResidencia.user',
         ])->findOrFail($id);
 
         return view('observacions.show', compact('observacion'));
     }
 
-    // FORMULARIO EDITAR
     public function edit(int $id)
     {
         $observacion = Observacion::findOrFail($id);
@@ -117,7 +101,6 @@ class ObservacionController extends Controller
         return view('observacions.edit', compact('observacion', 'habitaciones'));
     }
 
-    // ACTUALIZAR
     public function update(Request $request, int $id)
     {
         $datos = $request->validate([
@@ -128,9 +111,9 @@ class ObservacionController extends Controller
                 Rule::in([
                     'Pendiente',
                     'En reparación',
-                    'Solucionado'
-                ])
-            ]
+                    'Solucionado',
+                ]),
+            ],
         ]);
 
         $observacion = Observacion::findOrFail($id);
@@ -139,7 +122,7 @@ class ObservacionController extends Controller
         if ((int) $datos['habitacion_id'] !== (int) $observacion->habitacion_id) {
             return back()
                 ->withErrors([
-                    'habitacion_id' => 'No se puede cambiar la habitación de una observación existente.'
+                    'habitacion_id' => 'No se puede cambiar la habitación de una observación existente.',
                 ])
                 ->withInput();
         }
@@ -160,12 +143,17 @@ class ObservacionController extends Controller
             ->with('success', 'Observación actualizada correctamente');
     }
 
-    // ELIMINAR
     public function destroy(int $id)
     {
-        $observacion = Observacion::findOrFail($id);
-
-        $observacion->delete();
+        DB::transaction(function () use ($id) {
+            $observacion = Observacion::lockForUpdate()->findOrFail($id);
+            if ($observacion->registrosResidencia()->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'observacion' => 'No se puede eliminar esta observación porque está vinculada a contratos de residentes. Conserve el historial y actualice su estado cuando se solucione.',
+                ]);
+            }
+            $observacion->delete();
+        }, 3);
 
         return redirect()->route('observacions.index')
             ->with('success', 'Observación eliminada correctamente');

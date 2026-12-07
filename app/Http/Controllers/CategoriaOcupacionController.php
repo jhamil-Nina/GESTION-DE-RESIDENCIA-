@@ -12,7 +12,7 @@ class CategoriaOcupacionController extends Controller
     {
         $buscar = $request->buscar;
 
-        $categorias = CategoriaOcupacion::query()
+        $categorias = CategoriaOcupacion::query()->withExists(['users', 'registrosResidencia'])
 
             ->when($buscar, function ($query, $buscar) {
 
@@ -85,6 +85,10 @@ class CategoriaOcupacionController extends Controller
     {
         $categoria = CategoriaOcupacion::findOrFail($id);
 
+        if (\App\Models\User::where('categoria_ocupacion_id', $id)->exists()
+            || \App\Models\RegistroResidencia::where('categoria_ocupacion_id', $id)->exists()) {
+            return back()->with('error', 'La categoría está vinculada a usuarios o contratos y debe conservarse.');
+        }
         $categoria->delete();
 
         return redirect()->route('categoria_ocupacions.index')

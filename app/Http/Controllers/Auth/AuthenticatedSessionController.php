@@ -26,7 +26,7 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
-        if (Auth::user()->rol !== 'admin') {
+        if (Auth::user()->rol !== 'admin' || ! Auth::user()->activo) {
 
             Auth::logout();
 

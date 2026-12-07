@@ -3,6 +3,14 @@
 
 @section('content')
 
+@if($errors->any())
+    <div role="alert" class="mb-4 rounded-lg bg-red-100 p-4 text-red-800">{{ $errors->first() }}</div>
+@endif
+@if(session('error'))
+    <div role="alert" class="mb-4 rounded-lg bg-red-100 p-4 text-red-800">{{ session('error') }}</div>
+@endif
+
+
 <div class="max-w-7xl mx-auto px-4">
 
     {{-- HEADER --}}
@@ -138,20 +146,7 @@
                                         Editar
                                     </a>
 
-                                    <form action="{{ route('observacions.destroy', $observacion) }}"
-                                          method="POST">
-
-                                        @csrf
-                                        @method('DELETE')
-
-                                        <button
-                                            type="submit"
-                                            onclick="return confirm('¿Está seguro de eliminar esta observación? Se perderá también su historial de residentes asociados.')"
-                                            class="module-danger px-3 py-2 rounded-lg text-sm font-medium">
-                                            Eliminar
-                                        </button>
-
-                                    </form>
+                                    @include('components.accion-eliminar', ['accion' => route('observacions.destroy', $observacion), 'bloqueo' => $observacion->registros_residencia_exists ? 'No se puede eliminar esta observación porque está vinculada a contratos. Puede actualizar su estado cuando se solucione.' : ''])
 
                                 </div>
 

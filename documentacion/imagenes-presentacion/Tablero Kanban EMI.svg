@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2460" height="1800" viewBox="0 0 2460 1800"><rect width="100%" height="100%" fill="white"/>
+<text x="58" y="42" font-family="Arial,sans-serif" font-size="78" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">TABLERO KANBAN</text>
+<text x="60" y="144" font-family="Arial,sans-serif" font-size="44" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Estado actual del proyecto de residencias</text>
+<rect x="2048" y="72" width="353" height="69" rx="30" fill="#fbf3d9" stroke="none" stroke-width="2"/>
+<text x="2083" y="88" font-family="Arial,sans-serif" font-size="39" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">EMI TRÓPICO</text>
+<rect x="55" y="250" width="562" height="1410" rx="24" fill="#eef2f8" stroke="none" stroke-width="2"/>
+<rect x="55" y="250" width="562" height="120" rx="24" fill="#102650" stroke="none" stroke-width="2"/>
+<rect x="55" y="346" width="562" height="24" rx="0" fill="#102650" stroke="none" stroke-width="2"/>
+<rect x="79" y="283" width="11" height="52" rx="5" fill="#d5aa27" stroke="none" stroke-width="2"/>
+<text x="108" y="287" font-family="Arial,sans-serif" font-size="49" font-weight="700" dominant-baseline="text-before-edge" fill="#ffffff">PENDIENTE</text>
+<rect x="76" y="406" width="520" height="220" rx="17" fill="#dfe5ee" stroke="none" stroke-width="2"/>
+<rect x="75" y="400" width="522" height="220" rx="17" fill="#ffffff" stroke="#dbe3ed" stroke-width="2"/>
+<rect x="75" y="400" width="12" height="220" rx="6" fill="#f3e4ad" stroke="none" stroke-width="2"/>
+<text x="108" y="428" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Unificar estado de</text>
+<text x="108" y="490" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">ocupación</text>
+<text x="108" y="570" font-family="Arial,sans-serif" font-size="35" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Corrección identificada</text>
+<rect x="651" y="250" width="562" height="1410" rx="24" fill="#eef2f8" stroke="none" stroke-width="2"/>
+<rect x="651" y="250" width="562" height="120" rx="24" fill="#102650" stroke="none" stroke-width="2"/>
+<rect x="651" y="346" width="562" height="24" rx="0" fill="#102650" stroke="none" stroke-width="2"/>
+<rect x="675" y="283" width="11" height="52" rx="5" fill="#d5aa27" stroke="none" stroke-width="2"/>
+<text x="704" y="287" font-family="Arial,sans-serif" font-size="45" font-weight="700" dominant-baseline="text-before-edge" fill="#ffffff">EN DESARROLLO</text>
+<rect x="672" y="406" width="520" height="220" rx="17" fill="#dfe5ee" stroke="none" stroke-width="2"/>
+<rect x="671" y="400" width="522" height="220" rx="17" fill="#ffffff" stroke="#dbe3ed" stroke-width="2"/>
+<rect x="671" y="400" width="12" height="220" rx="6" fill="#dae5f6" stroke="none" stroke-width="2"/>
+<text x="704" y="428" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Ajustar</text>
+<text x="704" y="490" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">diapositivas</text>
+<text x="704" y="570" font-family="Arial,sans-serif" font-size="35" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Preparación de la defensa</text>
+<rect x="1247" y="250" width="562" height="1410" rx="24" fill="#eef2f8" stroke="none" stroke-width="2"/>
+<rect x="1247" y="250" width="562" height="120" rx="24" fill="#102650" stroke="none" stroke-width="2"/>
+<rect x="1247" y="346" width="562" height="24" rx="0" fill="#102650" stroke="none" stroke-width="2"/>
+<rect x="1271" y="283" width="11" height="52" rx="5" fill="#d5aa27" stroke="none" stroke-width="2"/>
+<text x="1300" y="287" font-family="Arial,sans-serif" font-size="49" font-weight="700" dominant-baseline="text-before-edge" fill="#ffffff">EN REVISIÓN</text>
+<rect x="1268" y="406" width="520" height="220" rx="17" fill="#dfe5ee" stroke="none" stroke-width="2"/>
+<rect x="1267" y="400" width="522" height="220" rx="17" fill="#ffffff" stroke="#dbe3ed" stroke-width="2"/>
+<rect x="1267" y="400" width="12" height="220" rx="6" fill="#e5e8ef" stroke="none" stroke-width="2"/>
+<text x="1300" y="428" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Revisar informe</text>
+<text x="1300" y="490" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">técnico</text>
+<text x="1300" y="570" font-family="Arial,sans-serif" font-size="35" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Comprobación del contenido</text>
+<rect x="1843" y="250" width="562" height="1410" rx="24" fill="#eef2f8" stroke="none" stroke-width="2"/>
+<rect x="1843" y="250" width="562" height="120" rx="24" fill="#102650" stroke="none" stroke-width="2"/>
+<rect x="1843" y="346" width="562" height="24" rx="0" fill="#102650" stroke="none" stroke-width="2"/>
+<rect x="1867" y="283" width="11" height="52" rx="5" fill="#d5aa27" stroke="none" stroke-width="2"/>
+<text x="1896" y="287" font-family="Arial,sans-serif" font-size="49" font-weight="700" dominant-baseline="text-before-edge" fill="#ffffff">TERMINADO</text>
+<rect x="1864" y="406" width="520" height="220" rx="17" fill="#dfe5ee" stroke="none" stroke-width="2"/>
+<rect x="1863" y="400" width="522" height="220" rx="17" fill="#ffffff" stroke="#dbe3ed" stroke-width="2"/>
+<rect x="1863" y="400" width="12" height="220" rx="6" fill="#dcefe6" stroke="none" stroke-width="2"/>
+<text x="1896" y="428" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Catálogos y</text>
+<text x="1896" y="490" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">habitaciones</text>
+<text x="1896" y="570" font-family="Arial,sans-serif" font-size="35" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Residencias y tipos</text>
+<rect x="1864" y="648" width="520" height="220" rx="17" fill="#dfe5ee" stroke="none" stroke-width="2"/>
+<rect x="1863" y="642" width="522" height="220" rx="17" fill="#ffffff" stroke="#dbe3ed" stroke-width="2"/>
+<rect x="1863" y="642" width="12" height="220" rx="6" fill="#dcefe6" stroke="none" stroke-width="2"/>
+<text x="1896" y="670" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Login y</text>
+<text x="1896" y="732" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">dashboard</text>
+<text x="1896" y="812" font-family="Arial,sans-serif" font-size="35" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Acceso e indicadores</text>
+<rect x="1864" y="890" width="520" height="220" rx="17" fill="#dfe5ee" stroke="none" stroke-width="2"/>
+<rect x="1863" y="884" width="522" height="220" rx="17" fill="#ffffff" stroke="#dbe3ed" stroke-width="2"/>
+<rect x="1863" y="884" width="12" height="220" rx="6" fill="#dcefe6" stroke="none" stroke-width="2"/>
+<text x="1896" y="912" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Contratos y</text>
+<text x="1896" y="974" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">mensualidades</text>
+<text x="1896" y="1054" font-family="Arial,sans-serif" font-size="35" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Registro de estancias</text>
+<rect x="1864" y="1132" width="520" height="220" rx="17" fill="#dfe5ee" stroke="none" stroke-width="2"/>
+<rect x="1863" y="1126" width="522" height="220" rx="17" fill="#ffffff" stroke="#dbe3ed" stroke-width="2"/>
+<rect x="1863" y="1126" width="12" height="220" rx="6" fill="#dcefe6" stroke="none" stroke-width="2"/>
+<text x="1896" y="1154" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Pagos y reportes</text>
+<text x="1896" y="1216" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">PDF</text>
+<text x="1896" y="1296" font-family="Arial,sans-serif" font-size="35" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Cobros y consultas</text>
+<rect x="1864" y="1374" width="520" height="220" rx="17" fill="#dfe5ee" stroke="none" stroke-width="2"/>
+<rect x="1863" y="1368" width="522" height="220" rx="17" fill="#ffffff" stroke="#dbe3ed" stroke-width="2"/>
+<rect x="1863" y="1368" width="12" height="220" rx="6" fill="#dcefe6" stroke="none" stroke-width="2"/>
+<text x="1896" y="1396" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Seguridad e</text>
+<text x="1896" y="1458" font-family="Arial,sans-serif" font-size="52" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">historial</text>
+<text x="1896" y="1538" font-family="Arial,sans-serif" font-size="35" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Permisos y protección</text>
+<text x="63" y="1710" font-family="Arial,sans-serif" font-size="39" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Pendiente</text>
+<text x="338" y="1708" font-family="Arial,sans-serif" font-size="47" font-weight="700" dominant-baseline="text-before-edge" fill="#d5aa27">→</text>
+<text x="442" y="1710" font-family="Arial,sans-serif" font-size="39" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">En desarrollo</text>
+<text x="814" y="1708" font-family="Arial,sans-serif" font-size="47" font-weight="700" dominant-baseline="text-before-edge" fill="#d5aa27">→</text>
+<text x="922" y="1710" font-family="Arial,sans-serif" font-size="39" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">En revisión</text>
+<text x="1240" y="1708" font-family="Arial,sans-serif" font-size="47" font-weight="700" dominant-baseline="text-before-edge" fill="#d5aa27">→</text>
+<text x="1348" y="1710" font-family="Arial,sans-serif" font-size="39" font-weight="700" dominant-baseline="text-before-edge" fill="#102650">Terminado</text>
+<text x="1875" y="1714" font-family="Arial,sans-serif" font-size="34" font-weight="400" dominant-baseline="text-before-edge" fill="#65778f">Flujo de trabajo</text>
+</svg>

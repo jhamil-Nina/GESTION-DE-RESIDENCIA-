@@ -9,15 +9,11 @@ use Illuminate\Validation\ValidationException;
 
 class ResidenciaController extends Controller
 {
-
-    // LISTAR
     public function index(Request $request)
     {
-        // Captura búsqueda
         $buscar = $request->buscar;
 
-        // Consulta
-        $residencias = Residencia::query()
+        $residencias = Residencia::query()->withExists(['habitacions', 'habitacions as contratos_comprometidos_exists' => fn ($q) => $q->whereHas('registrosResidencia', fn ($contratos) => $contratos->where(fn ($fechas) => $fechas->whereNull('fecha_salida')->orWhereDate('fecha_salida', '>', today())))])
 
             // Buscar por nombre  dirección   id
             ->when($buscar, function ($query, $buscar) {
@@ -27,31 +23,19 @@ class ResidenciaController extends Controller
                     ->orWhere('id', $buscar);
             })
 
-
-            // Obtener registros
             ->get();
 
         return view('residencias.index', compact('residencias', 'buscar'));
     }
 
-
-    // FORMULARIO CREAR
     public function create()
     {
         return view('residencias.create');
     }
 
-
-    // GUARDAR
     public function store(Request $request)
     {
-        // VALIDACIONES
-        $datos = $request->validate([
-            'nombre' => 'required|string|max:255',
-            'direccion' => 'required|string|max:255',
-            'capacidad' => 'required|integer|min:1',
-            'max_habitaciones' => 'required|integer|min:1|max:2147483647',
-        ]);
+        $datos = $this->validar($request);
 
         Residencia::create($datos);
 
@@ -59,8 +43,6 @@ class ResidenciaController extends Controller
             ->with('success', 'Residencia creada correctamente');
     }
 
-
-    // MOSTRAR
     public function show(int $id)
     {
         $residencia = Residencia::findOrFail($id);
@@ -68,8 +50,6 @@ class ResidenciaController extends Controller
         return view('residencias.show', compact('residencia'));
     }
 
-
-    // FORMULARIO EDITAR
     public function edit(int $id)
     {
         $residencia = Residencia::findOrFail($id);
@@ -77,28 +57,22 @@ class ResidenciaController extends Controller
         return view('residencias.edit', compact('residencia'));
     }
 
-
-    // ACTUALIZAR
     public function update(Request $request, int $id)
     {
-        // VALIDACIONES
-        $datos = $request->validate([
-            'nombre' => 'required|string|max:255',
-            'direccion' => 'required|string|max:255',
-            'capacidad' => 'required|integer|min:1',
-            'max_habitaciones' => 'required|integer|min:1|max:2147483647',
-        ]);
+        $datos = $this->validar($request);
 
         DB::transaction(function () use ($id, $datos) {
             $residencia = Residencia::lockForUpdate()->findOrFail($id);
+            $uso = $residencia->habitacions()
+                ->selectRaw('COUNT(*) AS habitaciones, COALESCE(SUM(capacidad), 0) AS plazas')->first();
 
-            if ($residencia->habitacions()->count() > $datos['max_habitaciones']) {
+            if ($uso->habitaciones > $datos['max_habitaciones']) {
                 throw ValidationException::withMessages([
                     'max_habitaciones' => 'El máximo debe cubrir las habitaciones ya registradas.',
                 ]);
             }
 
-            if ($residencia->habitacions()->sum('capacidad') > $datos['capacidad']) {
+            if ($uso->plazas > $datos['capacidad']) {
                 throw ValidationException::withMessages([
                     'capacidad' => 'La capacidad debe cubrir las plazas de las habitaciones registradas.',
                 ]);
@@ -111,17 +85,29 @@ class ResidenciaController extends Controller
             ->with('success', 'Residencia actualizada correctamente');
     }
 
-
-    // ELIMINAR
-    public function destroy(int $id)
+    public function estado(int $id)
     {
-        // BUSCAR
+        $mensaje = app(\App\Services\EstadoRegistroService::class)->cambiar(Residencia::findOrFail($id));
+        return redirect()->route('residencias.index')->with('success', $mensaje);
+    }
+
+    public function destroy(Request $request, int $id)
+    {
         $residencia = Residencia::findOrFail($id);
 
-        // ELIMINAR
-        $residencia->delete();
+        $mensaje = app(\App\Services\EstadoRegistroService::class)->cambiar($residencia, true, $request->boolean('confirmar_desactivacion'));
 
         return redirect()->route('residencias.index')
-            ->with('success', 'Residencia eliminada correctamente');
+            ->with('success', $mensaje);
+    }
+
+    private function validar(Request $request): array
+    {
+        return $request->validate([
+            'nombre' => 'required|string|max:255',
+            'direccion' => 'required|string|max:255',
+            'capacidad' => 'required|integer|min:1',
+            'max_habitaciones' => 'required|integer|min:1|max:2147483647',
+        ]);
     }
 }

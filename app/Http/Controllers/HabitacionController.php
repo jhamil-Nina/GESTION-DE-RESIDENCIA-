@@ -9,9 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-class HabitacionController extends Controller 
+class HabitacionController extends Controller
 {
-
     public function index(Request $request)
     {
         $buscar = $request->buscar;
@@ -22,7 +21,7 @@ class HabitacionController extends Controller
                 $query->where('numero', 'like', "%{$buscar}%");
             }
 
-            $query->with('tipoHabitacion')->orderBy('numero');
+            $query->with('tipoHabitacion')->withExists(['registrosResidencia', 'observaciones', 'registrosResidencia as contratos_comprometidos_exists' => fn ($q) => $q->where(fn ($fechas) => $fechas->whereNull('fecha_salida')->orWhereDate('fecha_salida', '>', today()))])->orderBy('numero');
         }])->get();
 
         return view(
@@ -31,17 +30,14 @@ class HabitacionController extends Controller
         );
     }
 
-    // FORMULARIO CREAR
     public function create()
     {
-        // Obtener residencias para el select
-        $residencias = Residencia::all();
+        $residencias = Residencia::where('activo', true)->get();
         $tipos = TipoHabitacion::orderBy('nombre')->get();
 
         return view('habitacions.create', compact('residencias', 'tipos'));
     }
 
-    // GUARDAR
     public function store(Request $request)
     {
         $this->guardar($request);
@@ -50,31 +46,36 @@ class HabitacionController extends Controller
             ->with('success', 'Habitación creada correctamente');
     }
 
-
-    // MOSTRAR
-    public function show(int $id)
+    public function show(Request $request, int $id)
     {
         $habitacion = Habitacion::with(['residencia', 'tipoHabitacion'])
             ->findOrFail($id);
 
-        return view('habitacions.show', compact('habitacion'));
+        // Usa las fechas del contrato: una compartida puede tener ocupantes y aún tener plazas libres.
+        $ocupantes = $request->user()?->rol === 'admin'
+            ? $habitacion->registrosResidencia()
+                ->vigenteEn(today()->toDateString())
+                ->with('user:id,name')
+                ->orderBy('fecha_ingreso')
+                ->get(['user_id'])
+                ->unique('user_id')
+                ->pluck('user.name')
+                ->filter()
+            : null;
+
+        return view('habitacions.show', compact('habitacion', 'ocupantes'));
     }
 
-
-    // FORMULARIO EDITAR
     public function edit(int $id)
     {
         $habitacion = Habitacion::findOrFail($id);
 
-        // Residencias para el select
         $residencias = Residencia::all();
         $tipos = TipoHabitacion::orderBy('nombre')->get();
 
         return view('habitacions.edit', compact('habitacion', 'residencias', 'tipos'));
     }
 
-
-    // ACTUALIZAR
     public function update(Request $request, int $id)
     {
         $this->guardar($request, $id);
@@ -82,7 +83,6 @@ class HabitacionController extends Controller
         return redirect()->route('habitacions.index')
             ->with('success', 'Habitación actualizada correctamente');
     }
-
 
     private function guardar(Request $request, ?int $id = null): void
     {
@@ -94,21 +94,29 @@ class HabitacionController extends Controller
         ]);
 
         DB::transaction(function () use ($datos, $id) {
+            // Comparte el bloqueo de residencia con la edición de sus límites.
             $residencia = Residencia::lockForUpdate()->findOrFail($datos['residencia_id']);
-            $habitacion = $id === null ? new Habitacion() : Habitacion::lockForUpdate()->findOrFail($id);
+            $habitacion = $id === null ? new Habitacion : Habitacion::lockForUpdate()->findOrFail($id);
+            if (! $residencia->activo && (! $habitacion->exists || $habitacion->residencia_id !== $residencia->id)) {
+                throw ValidationException::withMessages([
+                    'residencia_id' => 'No se pueden asignar habitaciones a una residencia inactiva.',
+                ]);
+            }
             $otras = $residencia->habitacions();
 
             if ($habitacion->exists) {
                 $otras->whereKeyNot($habitacion->id);
             }
 
-            if ($residencia->max_habitaciones !== null && $otras->count() >= $residencia->max_habitaciones) {
+            $uso = $otras->selectRaw('COUNT(*) AS habitaciones, COALESCE(SUM(capacidad), 0) AS plazas')->first();
+
+            if ($residencia->max_habitaciones !== null && $uso->habitaciones >= $residencia->max_habitaciones) {
                 throw ValidationException::withMessages([
                     'residencia_id' => 'La residencia alcanzó su máximo de habitaciones.',
                 ]);
             }
 
-            if ($otras->sum('capacidad') + $datos['capacidad'] > $residencia->capacidad) {
+            if ($uso->plazas + $datos['capacidad'] > $residencia->capacidad) {
                 throw ValidationException::withMessages([
                     'capacidad' => 'La suma de plazas supera la capacidad de la residencia.',
                 ]);
@@ -124,15 +132,19 @@ class HabitacionController extends Controller
         }, 3);
     }
 
-    // ELIMINAR
-    public function destroy(int $id)
+    public function estado(int $id)
     {
-        // BUSCAR
+        $mensaje = app(\App\Services\EstadoRegistroService::class)->cambiar(Habitacion::findOrFail($id));
+        return redirect()->route('habitacions.index')->with('success', $mensaje);
+    }
+
+    public function destroy(Request $request, int $id)
+    {
         $habitacion = Habitacion::findOrFail($id);
 
-        $habitacion->delete();
+        $mensaje = app(\App\Services\EstadoRegistroService::class)->cambiar($habitacion, true, $request->boolean('confirmar_desactivacion'));
 
         return redirect()->route('habitacions.index')
-            ->with('success', 'Habitación eliminada correctamente');
+            ->with('success', $mensaje);
     }
 }

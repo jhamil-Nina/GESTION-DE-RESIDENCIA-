@@ -6,13 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class Residencia extends Model
 {
+    protected $casts = ['activo' => 'boolean'];
+
+    protected $attributes = ['activo' => true];
+
     protected $fillable = [
+        'activo',
         'nombre',
         'direccion',
         'capacidad',
         'max_habitaciones',
     ];
-
 
     // RELACIONES
 
@@ -20,4 +24,4 @@ class Residencia extends Model
     {
         return $this->hasMany(Habitacion::class);
     }
-} 
+}

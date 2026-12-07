@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class RegistroResidencia extends Model
@@ -14,7 +15,7 @@ class RegistroResidencia extends Model
         'fecha_salida',
         'cantidad_meses',
         'precio_mensual',
-        'monto_total'
+        'monto_total',
     ];
 
     protected $casts = [
@@ -25,7 +26,25 @@ class RegistroResidencia extends Model
         'monto_total' => 'decimal:2',
     ];
 
-    // RELACIONES
+    public function scopeVigenteEn(Builder $consulta, string $fecha): Builder
+    {
+        return $consulta->whereDate('fecha_ingreso', '<=', $fecha)
+            ->where(fn (Builder $consulta) => $consulta->whereNull('fecha_salida')
+                ->orWhereDate('fecha_salida', '>', $fecha));
+    }
+
+    public function scopeSeSuperpone(Builder $consulta, string $inicio, string $fin): Builder
+    {
+        // La fecha de salida es exclusiva. Una plaza se puede reasignar ese mismo día.
+        return $consulta->whereDate('fecha_ingreso', '<', $fin)
+            ->where(fn (Builder $consulta) => $consulta->whereNull('fecha_salida')
+                ->orWhereDate('fecha_salida', '>', $inicio));
+    }
+
+    public function tienePagosRegistrados(): bool
+    {
+        return $this->pagos()->exists() || $this->mensualidades()->where('estado', 'Pagado')->exists();
+    }
 
     public function user()
     {
@@ -65,4 +84,3 @@ class RegistroResidencia extends Model
         );
     }
 }
-

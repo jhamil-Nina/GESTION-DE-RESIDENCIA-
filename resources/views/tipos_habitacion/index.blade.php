@@ -35,14 +35,8 @@
                         <td class="p-3">
                             <div class="flex gap-3">
                                 <a class="text-blue-700" href="{{ route('tipos_habitacion.edit', $tipo) }}">Editar</a>
-                                @if($tipo->habitaciones_count === 0)
-                                    <form action="{{ route('tipos_habitacion.destroy', $tipo) }}" method="POST"
-                                        onsubmit="return confirm('¿Eliminar este tipo de habitación?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-red-700">Eliminar</button>
-                                    </form>
-                                @endif
+                                    @include('components.accion-eliminar', ['accion' => route('tipos_habitacion.destroy', $tipo), 'bloqueo' => $tipo->habitaciones_count > 0 ? 'No se puede eliminar este tipo porque tiene habitaciones relacionadas.' : ''])
+
                             </div>
                         </td>
                     </tr>

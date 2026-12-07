@@ -14,6 +14,11 @@ class CategoriaOcupacion extends Model
 
     // RELACIONES
 
+    public function registrosResidencia()
+    {
+        return $this->hasMany(RegistroResidencia::class);
+    }
+
     public function users()
     {
         return $this->hasMany(User::class);

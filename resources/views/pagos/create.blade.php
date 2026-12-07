@@ -48,7 +48,7 @@
 
                     @foreach($residencias as $residencia)
                         <option value="{{ $residencia->id }}"
-                            @selected(old('residencia_id') == $residencia->id)>
+                            @selected(old('residencia_id', $registroSeleccionado?->habitacion?->residencia_id) == $residencia->id)>
                             {{ $residencia->nombre }}
                         </option>
                     @endforeach
@@ -74,7 +74,7 @@
                         <option
                             value="{{ $registro->id }}"
                             data-residencia="{{ $registro->habitacion->residencia_id }}"
-                            @selected(old('registro_residencia_id') == $registro->id)>
+                            @selected(old('registro_residencia_id', $registroSeleccionado?->id) == $registro->id)>
 
                             {{ $registro->user->name }}
                             - Habitación {{ $registro->habitacion->numero }}
@@ -236,7 +236,7 @@ document.addEventListener('DOMContentLoaded', function () {
         contrato.querySelectorAll('option[data-residencia]')
     );
 
-    const contratoAnterior = @json(old('registro_residencia_id'));
+    const contratoAnterior = @json(old('registro_residencia_id', $registroSeleccionado?->id));
 
     function actualizarTotal() {
         let centavos = 0;

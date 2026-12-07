@@ -7,17 +7,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class Habitacion extends Model
 {
+    protected $casts = ['activo' => 'boolean'];
+
+    protected $attributes = ['activo' => true];
+
     protected $fillable = [
+        'activo',
         'numero',
         'capacidad',
         'costo_mensual',
         'estado',
         'tipo_habitacion_id',
-        'residencia_id'
+        'residencia_id',
     ];
 
     protected function costoMensual(): Attribute
     {
+        // Las habitaciones anteriores al catálogo pueden conservar una tarifa propia.
         return Attribute::get(fn ($valor) => $this->tipoHabitacion?->costo_mensual ?? $valor);
     }
 
@@ -36,7 +42,7 @@ class Habitacion extends Model
     public function registrosResidencia()
     {
         return $this->hasMany(
-            \App\Models\RegistroResidencia::class,
+            RegistroResidencia::class,
             'habitacion_id'
         );
     }

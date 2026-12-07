@@ -2,21 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\CategoriaOcupacion;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-
-    // LISTAR
     public function index(Request $request)
     {
-        // Capturar búsqueda
         $buscar = $request->buscar;
 
-        // Consulta
-        $users = User::with('categoriaOcupacion')
+        $users = User::with('categoriaOcupacion')->withExists(['registrosResidencia', 'antecedentes', 'registrosResidencia as contratos_comprometidos_exists' => fn ($q) => $q->where(fn ($fechas) => $fechas->whereNull('fecha_salida')->orWhereDate('fecha_salida', '>', today()))])
 
             ->when($buscar, function ($query, $buscar) {
 
@@ -25,119 +22,96 @@ class UserController extends Controller
                     ->orWhere('email', 'like', "%{$buscar}%");
             })
 
-            ->get(); 
+            ->get();
 
         return view('users.index', compact('users', 'buscar'));
     }
 
-
-    // FORMULARIO CREAR
     public function create()
     {
-        // Obtener categorías para el select
         $categorias = CategoriaOcupacion::all();
 
         return view('users.create', compact('categorias'));
     }
 
-
-    // GUARDAR
     public function store(Request $request)
     {
-        // VALIDACIONES
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'ci' => 'nullable|string|max:50|unique:users,ci',
-            'email' => 'required|email|unique:users,email',
-            'telefono' => 'nullable|string|max:50',
-            'direccion' => 'nullable|string|max:255',
-            'categoria_ocupacion_id' => 'nullable|exists:categoria_ocupacions,id',
-            'rol' => 'required|in:admin,residente',
-            'password' => 'required|string|min:6',
-        ]);
-
-        // CREAR USUARIO
-        User::create([
-            'name' => $request->name,
-            'ci' => $request->ci,
-            'email' => $request->email,
-            'telefono' => $request->telefono,
-            'direccion' => $request->direccion,
-            'categoria_ocupacion_id' => $request->categoria_ocupacion_id,
-            'rol' => $request->rol,
-            'password' => $request->password
-        ]);
+        User::create($this->validar($request));
 
         return redirect()->route('users.index')
             ->with('success', 'Usuario creado correctamente');
     }
 
-
-    // MOSTRAR
     public function show(int $id)
     {
-        $user = User::with('categoriaOcupacion')
+        $user = User::with('categoriaOcupacion')->withExists(['registrosResidencia', 'antecedentes', 'registrosResidencia as contratos_comprometidos_exists' => fn ($q) => $q->where(fn ($fechas) => $fechas->whereNull('fecha_salida')->orWhereDate('fecha_salida', '>', today()))])
             ->findOrFail($id);
 
         return view('users.show', compact('user'));
     }
 
-
-    // FORMULARIO EDITAR
     public function edit(int $id)
     {
         $user = User::findOrFail($id);
 
-        // categorías para el select
         $categorias = CategoriaOcupacion::all();
 
         return view('users.edit', compact('user', 'categorias'));
     }
 
-
-    // ACTUALIZAR
     public function update(Request $request, int $id)
     {
-        // VALIDACIONES
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'ci' => "nullable|string|max:50|unique:users,ci,$id",
-            'email' => "required|email|unique:users,email,$id",
-            'telefono' => 'nullable|string|max:50',
-            'direccion' => 'nullable|string|max:255',
-            'categoria_ocupacion_id' => 'nullable|exists:categoria_ocupacions,id',
-            'rol' => 'required|in:admin,residente',
-        ]);
-
-        // BUSCAR
-        $user = User::findOrFail($id);
-
-        // ACTUALIZAR
-        $user->update([
-            'name' => $request->name,
-            'ci' => $request->ci,
-            'email' => $request->email,
-            'telefono' => $request->telefono,
-            'direccion' => $request->direccion,
-            'categoria_ocupacion_id' => $request->categoria_ocupacion_id,
-            'rol' => $request->rol,
-        ]);
+        $datos = $this->validar($request, $id);
+        User::findOrFail($id)->update($datos);
 
         return redirect()->route('users.index')
             ->with('success', 'Usuario actualizado correctamente');
     }
 
-
-    // ELIMINAR
-    public function destroy(int $id)
+    public function estado(int $id)
     {
-        // BUSCAR
+        $mensaje = app(\App\Services\EstadoRegistroService::class)->cambiar(User::findOrFail($id));
+        return redirect()->route('users.index')->with('success', $mensaje);
+    }
+
+    public function destroy(Request $request, int $id)
+    {
         $user = User::findOrFail($id);
 
-        // ELIMINAR
-        $user->delete();
+        $mensaje = app(\App\Services\EstadoRegistroService::class)->cambiar($user, true, $request->boolean('confirmar_desactivacion'));
 
         return redirect()->route('users.index')
-            ->with('success', 'Usuario eliminado correctamente');
+            ->with('success', $mensaje);
     }
-} 
+
+    private function validar(Request $request, ?int $id = null): array
+    {
+        $ciUnico = Rule::unique('users', 'ci');
+        $correoUnico = Rule::unique('users', 'email');
+
+        if ($id !== null) {
+            $ciUnico->ignore($id);
+            $correoUnico->ignore($id);
+        }
+
+        $reglas = [
+            'name' => 'required|string|max:255',
+            'ci' => ['nullable', 'string', 'max:50', $ciUnico],
+            'email' => ['required', 'email', $correoUnico],
+            'telefono' => 'nullable|string|max:50',
+            'direccion' => 'nullable|string|max:255',
+            'categoria_ocupacion_id' => 'nullable|exists:categoria_ocupacions,id',
+            'rol' => 'required|in:admin,residente',
+        ];
+
+        // El perfil administrativo se edita sin cambiar la contraseña.
+        if ($id === null) {
+            $reglas['password'] = 'required|string|min:6';
+        }
+
+        return $request->validate($reglas) + array_fill_keys(
+            ['ci', 'telefono', 'direccion', 'categoria_ocupacion_id'],
+            null,
+        );
+    }
+}

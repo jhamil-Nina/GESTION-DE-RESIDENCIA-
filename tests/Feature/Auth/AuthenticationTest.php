@@ -8,8 +8,8 @@ test('login screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
-test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+test('administrators can authenticate using the login screen', function () {
+    $user = User::factory()->create(['rol' => 'admin']);
 
     $response = $this->post('/login', [
         'email' => $user->email,
@@ -21,7 +21,7 @@ test('users can authenticate using the login screen', function () {
 });
 
 test('users can not authenticate with invalid password', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['rol' => 'admin']);
 
     $this->post('/login', [
         'email' => $user->email,

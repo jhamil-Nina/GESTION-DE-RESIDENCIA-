@@ -34,6 +34,7 @@
                 <p class="text-2xl font-bold text-green-700">
                     Bs {{ number_format($totalRecaudado, 2) }}
                 </p>
+                <p class="text-sm text-gray-600 mt-1">Pagos registrados: {{ $cantidadPagos }}</p>
             </div>
 
             <div class="bg-red-100 p-4 rounded-lg shadow">
@@ -113,6 +114,7 @@
 
                 <thead class="bg-gray-100">
                     <tr>
+                        <th class="px-4 py-3 text-center">ID último pago</th>
                         <th class="px-4 py-3 text-left">Residente</th>
                         <th class="px-4 py-3 text-left">Habitación</th>
                         <th class="px-4 py-3 text-center">Meses</th>
@@ -128,20 +130,21 @@
                     @forelse($registros as $registro)
 
                         @php
-                            $pagado = $registro->pagos
-                                ->where('estado', 'Pagado')
-                                ->sum('monto');
-
-                            $deuda = $registro->mensualidades
-                                ->where('estado', 'Pendiente')
-                                ->sum('monto');
-
-                            $ultimoPago = $registro->pagos
-                                ->sortByDesc('id')
-                                ->first();
+                            $pagado = $registro->total_pagado ?? 0;
+                            $deuda = $registro->total_pendiente ?? 0;
                         @endphp
 
                         <tr class="border-t hover:bg-gray-50">
+
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                                @if($registro->ultimo_pago_id)
+                                    <a href="{{ route('pagos.show', $registro->ultimo_pago_id) }}" class="font-semibold text-blue-800 underline">
+                                        #{{ $registro->ultimo_pago_id }}
+                                    </a>
+                                @else
+                                    <span class="text-gray-500">Sin pagos</span>
+                                @endif
+                            </td>
 
                             <td class="px-4 py-3">
                                 {{ $registro->user->name }}
@@ -182,17 +185,18 @@
                             </td>
 
                             <td class="px-4 py-3 text-center">
-                                @if($ultimoPago)
-                                    <a href="{{ route('pagos.show', $ultimoPago->id) }}"
+                                @if($registro->ultimo_pago_id)
+                                    <a href="{{ route('pagos.show', $registro->ultimo_pago_id) }}"
                                        class="inline-block module-secondary px-4 py-2 rounded-lg">
                                         Ver último pago
                                     </a>
-                                @elseif($deuda > 0)
-                                    <a href="{{ route('pagos.create') }}"
+                                @endif
+                                @if($deuda > 0)
+                                    <a href="{{ route('pagos.create', ['registro_residencia_id' => $registro->id]) }}"
                                        class="inline-block module-primary px-4 py-2 rounded-lg">
                                         Cobrar
                                     </a>
-                                @else
+                                @elseif(! $registro->ultimo_pago_id)
                                     <span class="text-gray-400">Sin pagos</span>
                                 @endif
                             </td>
@@ -200,7 +204,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-6 text-gray-500">
+                            <td colspan="9" class="text-center py-6 text-gray-500">
                                 No hay registros de residencia.
                             </td>
                         </tr>

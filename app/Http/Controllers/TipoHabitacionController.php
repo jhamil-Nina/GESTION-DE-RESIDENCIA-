@@ -18,7 +18,7 @@ class TipoHabitacionController extends Controller
 
     public function create()
     {
-        return view('tipos_habitacion.form', ['tipo' => new TipoHabitacion()]);
+        return view('tipos_habitacion.form', ['tipo' => new TipoHabitacion]);
     }
 
     public function store(Request $request)
@@ -43,12 +43,13 @@ class TipoHabitacionController extends Controller
     public function destroy(TipoHabitacion $tipo)
     {
         $eliminado = DB::transaction(function () use ($tipo) {
+            // Evita borrar el tipo mientras una habitación está siendo vinculada a él.
             $tipo = TipoHabitacion::lockForUpdate()->findOrFail($tipo->id);
 
-            return !$tipo->habitaciones()->exists() && $tipo->delete();
+            return ! $tipo->habitaciones()->exists() && $tipo->delete();
         }, 3);
 
-        if (!$eliminado) {
+        if (! $eliminado) {
             return back()->with('error', 'Reasigna las habitaciones de este tipo antes de eliminarlo.');
         }
 
